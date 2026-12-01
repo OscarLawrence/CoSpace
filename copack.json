@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "name": "genesis-demo",
+  "artifacts": [
+    { "name": "readme", "path": "README.md" }
+  ],
+  "services": [
+    { "name": "docs-preview", "artifact": "readme" }
+  ]
+}

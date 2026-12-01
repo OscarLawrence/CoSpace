@@ -39,3 +39,61 @@ Wait for **Ready**, then type:
 Ask a follow-up that depends on the reply, such as “Which part of that came from the home page?” A successful milestone has two visible assistant replies in one TUI session, with the first grounded in the Genesis KB.
 
 If the TUI connects but delivers no text, record the displayed status/error and check `bun cospace/src/cli.ts space logs genesis`. **Ready** confirms that the manager session opened; it does not prove that the configured model can answer. If `/ask` and WebSocket both fail, check the Genesis runtime's provider login and model entitlement; if `/ask` works but the TUI does not, focus on streaming, input, and rendering. `/auth` in the TUI is for the standalone MAS Compose service: use `space auth genesis` for this gateway.
+
+## Reload Genesis after code updates
+
+From this outer root, use the same `COSPACE_HOME` as above. Before upgrading an existing deployment, back up the private node state (including activation records and release snapshots), the outer Git repository (including `refs/cospace/`), and the matching TerminusDB volume. For scoped database credentials, existing layouts, and upgrade precautions, see the [CoSpace KB runbook](cospace-kb/README.md#terminusdb-provisioning-and-existing-volumes).
+
+Stop the foreground gateway with Ctrl+C, then restart the stack to pick up updated launcher, MAS, and KB code:
+
+```sh
+bun cospace/src/cli.ts node down
+bun cospace/src/cli.ts node start 127.0.0.1 17432
+```
+
+`node down` preserves volumes. Keep the existing registration and state; reconnect using the TUI command above once the gateway is ready.
+
+## Give someone read-only Genesis KB access
+
+Issue a separate bearer credential instead of sharing the manager token:
+
+```sh
+bun cospace/src/cli.ts space collaborator add genesis alice
+bun cospace/src/cli.ts space collaborator list genesis
+```
+
+The first command prints the credential once. Restart the node before using it. It grants only `GET /spaces/genesis/knowledge/pages/:slug` and `GET /spaces/genesis/knowledge/search?q=...`, including `pages/home`. It is not a TUI login. To remove the grant, run `bun cospace/src/cli.ts space collaborator revoke genesis alice` and restart the node; the old gateway honors its startup configuration until it stops. The gateway and its loopback KB backend assume a trusted local host.
+
+## Copack demo: review and activate the inspector
+
+The Copack slice is implemented; the live Genesis TUI run and publication check below are still to be performed. Use the existing task-enabled Genesis registration and [reload after code updates](#reload-genesis-after-code-updates) first. Keep outer `main` clean. The demo [`copack.json`](copack.json) can be read even if untracked because inspection and release use the workspace filesystem. For a reproducible run, land the outer changes, including the demo manifest, cleanly on outer `main` according to repo policy before opening the task. Land component code in its own checkout.
+
+1. In the Genesis TUI, explicitly ask: “Create a new task for a reviewed, read-only Copack inspector using the preinstalled template. Make no KB edits. Give me the task ID and wait for me to select it.”
+2. Enter `/resume TASK` with the returned task ID. Ask Genesis to get the selected task's current version and draft the inspector with `space_task-capability-draft`, then use the updated version with `space_task-propose`. Ask for both the task ID and candidate ID. The draft should add or update only `copack-inspect.capability.json`; leave the KB revision unchanged.
+3. In the operator terminal at the outer root, substitute the returned IDs for `TASK` and `CANDIDATE`. Review the exact candidate first: expect only the inspector descriptor in the Git diff and an empty KB diff. Proceed only if the review matches that intent.
+
+   ```sh
+   bun cospace/src/cli.ts task review genesis TASK
+   bun cospace/src/cli.ts task approve genesis TASK CANDIDATE
+   bun cospace/src/cli.ts task merge genesis TASK CANDIDATE
+   bun cospace/src/cli.ts task activate genesis TASK CANDIDATE
+   bun cospace/src/cli.ts capability status genesis
+   ```
+
+   Merge lands the reviewed candidate; **activate** is a separate operator action that enables the inspector. This slice supports one preinstalled template. Capability authoring is declarative: the descriptor pins the shipped implementation, and workspace code cannot grant itself access through this workflow. The manager/tool role boundary still relies on the shared manager token and trusted local Git configuration.
+
+4. Reconnect to the Genesis TUI and ask it to call `space_copack-inspect` with no arguments (no paths). Expect the root manifest's package `genesis-demo`, artifact name `readme`, and service declaration `docs-preview` → `readme`. The tool reports names and declarations only; it does not read the artifact, verify publication, or check live service health.
+5. To turn the inspector off, run `bun cospace/src/cli.ts capability disable genesis` and confirm with `bun cospace/src/cli.ts capability status genesis`. Disabling does not undo the merge.
+
+## Copack demo: publish the README snapshot
+
+From the outer root with the same `COSPACE_HOME`:
+
+```sh
+RELEASE_ID="$(bun cospace/src/cli.ts copack release genesis readme)"
+bun cospace/src/cli.ts publish release genesis demo-readme "$RELEASE_ID"
+```
+
+`readme` is the artifact ID for the outer `README.md`; `demo-readme` is the publication alias. Release snapshots one existing workspace-relative regular file (up to 32 MiB, on Linux with `/proc`). It accepts no symlinks or directories and runs no builds. The service declaration does not start anything. Publication is independent of inspector activation.
+
+Stop the gateway with Ctrl+C and run `bun cospace/src/cli.ts node start 127.0.0.1 17432` again to load the publication. At `http://127.0.0.1:17432/.well-known/cospace.json`, the signed catalog payload advertises the release ID, the SHA-256 of both the source manifest and the file, and `/spaces/genesis/demo-readme/releases/RELEASE_ID`. For the live check, fetch that exact route and compare the download's SHA-256 with the signed catalog entry. Changing `README.md` does not change the bytes at that route. Repointing or removing the alias can make the old route unavailable after a restart; it cannot make that route serve a different release. Anyone who can reach the gateway can download a published release.
