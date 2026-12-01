@@ -64,6 +64,14 @@ bun cospace/src/cli.ts space collaborator list genesis
 
 The first command prints the credential once. Restart the node before using it. It grants only `GET /spaces/genesis/knowledge/pages/:slug` and `GET /spaces/genesis/knowledge/search?q=...`, including `pages/home`. It is not a TUI login. To remove the grant, run `bun cospace/src/cli.ts space collaborator revoke genesis alice` and restart the node; the old gateway honors its startup configuration until it stops. The gateway and its loopback KB backend assume a trusted local host.
 
+## Copack: packages inside a space
+
+Copack describes the packages that make up a space. A space can have zero, one, or many packages. The next milestone is to declare membership in `.space/space.yaml` and give each member directory its own `copack.json`. A package can live in a separate Git checkout: `cospace-mas/` is the first planned example for Genesis.
+
+For a JavaScript package, `copack.json` will extend the adjacent `package.json`. The native manifest stays authoritative for package identity, version, dependencies, and scripts; Copack adds declarations for what the package contributes to the space, such as artifacts, services, or tools. A custom package can declare its own identity and contributions without a native manifest. Membership lets Genesis inventory packages before anything is built or published. Publication is a separate choice about which outputs or service endpoints to expose.
+
+This is the target structure, not the current configuration format. The existing inspector and release command read only the root `copack.json`; the demos below exercise that compatibility path. The next implementation should let Genesis list a JS-backed `cospace-mas` package and one custom package before either is published.
+
 ## Copack demo: review and activate the inspector
 
 The Copack slice is implemented; the live Genesis TUI run and publication check below are still to be performed. Use the existing task-enabled Genesis registration and [reload after code updates](#reload-genesis-after-code-updates) first. Keep outer `main` clean. The demo [`copack.json`](copack.json) can be read even if untracked because inspection and release use the workspace filesystem. For a reproducible run, land the outer changes, including the demo manifest, cleanly on outer `main` according to repo policy before opening the task. Land component code in its own checkout.
