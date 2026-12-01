@@ -2,6 +2,8 @@
 
 This outer repository owns the Genesis team and runbook. The `cospace/`, `cospace-mas/`, and `cospace-kb/` directories are separate component checkouts used by the same space. Changes in a component checkout belong in that checkout's Git history; a Genesis task branch versions what this outer repository tracks.
 
+`Research/` is a separate Git checkout in this workspace. `Research/KOS/` explores a knowledge system that could eventually replace the TerminusDB-backed implementation in `cospace-kb`. KOS keeps its own project knowledge in `knowledge/atoms/`; Genesis continues to use `cospace-kb`.
+
 ## First live conversation
 
 Run these commands from this outer directory. The dedicated node state is outside the workspace; keep using the same `COSPACE_HOME` for Genesis.
