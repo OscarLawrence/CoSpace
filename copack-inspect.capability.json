@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "name": "copack-inspect",
+  "implementationSha256": "8574c0296bc03521cde4ae3a6036753c62259706a57598d3579ec58d81aea23a",
+  "rationale": "Draft the preinstalled read-only Copack inspector template; it must inspect without workspace or KB writes and remain unactivated."
+}
