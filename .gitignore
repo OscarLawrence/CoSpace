@@ -1,0 +1,8 @@
+/.mas-space/
+/.env
+/.env.*
+
+# Component checkouts have their own Git histories. Genesis tracks the space, not nested repositories.
+/cospace/
+/cospace-kb/
+/cospace-mas/

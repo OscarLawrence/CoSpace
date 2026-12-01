@@ -1,0 +1,5 @@
+{
+  "kind": "builtin",
+  "handler": "delegate",
+  "description": "Ask a Genesis specialist for an independent read or review. Supply their agent ID and a self-contained request."
+}
