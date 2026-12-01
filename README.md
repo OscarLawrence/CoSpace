@@ -16,6 +16,10 @@ On 2026-12-01, Genesis completed these checks with the configured live provider:
 
 The [README snapshot publication check](#copack-demo-publish-the-readme-snapshot) is still pending.
 
+The task-scoped patch pilot in the [CoSpace runbook](cospace/README.md#task-scoped-patch-pilot) is verified only by the repeatable Docker `smoke:task` check against scripted ACP and real MAS/MCP, Git, and TerminusDB. It has not yet been exercised with the live Genesis provider. Genesis remains human-gated: this work did not change the live authority policy, approve any candidate, or restart or reconfigure the live composed runtime.
+
+The live runbook proposal remains at task `68a60787-6601-4bd3-844f-1450e62bb32e`, candidate `851bb833edc6a963d22fef85e387f0976889a7549f7de8b35ee11299ba33648b`, in `proposed` status awaiting operator approval under the current policy. The committed `docs-builder` and `candidate-reviewer` definitions remain on the `genesis/docs-builder` branch; outer `main` does not have them.
+
 ## Verify a live conversation
 
 Run these commands from this outer directory. The dedicated node state is outside the workspace; keep using the same `COSPACE_HOME` for Genesis.
