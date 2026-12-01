@@ -66,15 +66,16 @@ The first command prints the credential once. Restart the node before using it. 
 
 ## Copack: packages inside a space
 
-Copack describes the packages that make up a space. A space can have zero, one, or many packages. The next milestone is to declare membership in `.space/space.yaml` and give each member directory its own `copack.json`. A package can live in a separate Git checkout: `cospace-mas/` is the first planned example for Genesis.
+Copack describes what packages contribute to a space before anything is built or published. A space can have zero, one, or many packages. Genesis lists two member directories in [`.space/space.yaml`](.space/space.yaml), each with its own `copack.json`:
 
-For a JavaScript package, `copack.json` will extend the adjacent `package.json`. The native manifest stays authoritative for package identity, version, dependencies, and scripts; Copack adds declarations for what the package contributes to the space, such as artifacts, services, or tools. A custom package can declare its own identity and contributions without a native manifest. Membership lets Genesis inventory packages before anything is built or published. Publication is a separate choice about which outputs or service endpoints to expose.
+- `cospace-mas/` is a separate checkout and a JavaScript-backed member. Its Copack manifest extends the adjacent `package.json`, which owns the package name, version, dependencies, and scripts. Copack declares the `manager-runtime` and `manager-tui` artifacts and the `manager-chat` service associated with `manager-runtime`.
+- [`genesis-guide/`](genesis-guide/) is a custom member with no native manifest. It declares its name and the `verification-guide` artifact.
 
-This is the target structure, not the current configuration format. The existing inspector and release command read only the root `copack.json`; the demos below exercise that compatibility path. The next implementation should let Genesis list a JS-backed `cospace-mas` package and one custom package before either is published.
+From the outer root, `bun cospace/src/cli.ts copack list genesis` prints the declared members and their contributions from the registered workspace. See the [package membership schema](cospace/README.md#copack-package-membership) for the manifest fields and path rules. The outer [`copack.json`](copack.json) remains the separate root-only README release demo below.
 
 ## Copack demo: review and activate the inspector
 
-The Copack slice is implemented; the live Genesis TUI run and publication check below are still to be performed. Use the existing task-enabled Genesis registration and [reload after code updates](#reload-genesis-after-code-updates) first. Keep outer `main` clean. The demo [`copack.json`](copack.json) can be read even if untracked because inspection and release use the workspace filesystem. For a reproducible run, land the outer changes, including the demo manifest, cleanly on outer `main` according to repo policy before opening the task. Land component code in its own checkout.
+Use the existing task-enabled Genesis registration and [reload after code updates](#reload-genesis-after-code-updates) first. Task review and merge require a clean tracked outer `main` and index. Check `copack list genesis` before opening the task to confirm the component manifest is present in the nested checkout. If an earlier inspector is already activated, the updated implementation needs a freshly reviewed descriptor and activation.
 
 1. In the Genesis TUI, explicitly ask: “Create a new task for a reviewed, read-only Copack inspector using the preinstalled template. Make no KB edits. Give me the task ID and wait for me to select it.”
 2. Enter `/resume TASK` with the returned task ID. Ask Genesis to get the selected task's current version and draft the inspector with `space_task-capability-draft`, then use the updated version with `space_task-propose`. Ask for both the task ID and candidate ID. The draft should add or update only `copack-inspect.capability.json`; leave the KB revision unchanged.
@@ -90,7 +91,7 @@ The Copack slice is implemented; the live Genesis TUI run and publication check 
 
    Merge lands the reviewed candidate; **activate** is a separate operator action that enables the inspector. This slice supports one preinstalled template. Capability authoring is declarative: the descriptor pins the shipped implementation, and workspace code cannot grant itself access through this workflow. The manager/tool role boundary still relies on the shared manager token and trusted local Git configuration.
 
-4. Reconnect to the Genesis TUI and ask it to call `space_copack-inspect` with no arguments (no paths). Expect the root manifest's package `genesis-demo`, artifact name `readme`, and service declaration `docs-preview` → `readme`. The tool reports names and declarations only; it does not read the artifact, verify publication, or check live service health.
+4. Reconnect to the Genesis TUI and ask: “Call `space_copack-inspect` with `{}`. List the two package names, say where each name comes from, and explain what each contributes.” Expect `cospace-mas` (identity from `package.json`, no version currently declared), with `manager-runtime`, `manager-tui`, and `manager-chat` → `manager-runtime`; and `genesis-guide` (identity from `copack.json`), with `verification-guide`. Compare with `copack list genesis`. The tool describes declarations; it does not open artifact files or verify publication or service health. This check can be completed without publishing either member or running the separate release demo.
 5. To turn the inspector off, run `bun cospace/src/cli.ts capability disable genesis` and confirm with `bun cospace/src/cli.ts capability status genesis`. Disabling does not undo the merge.
 
 ## Copack demo: publish the README snapshot

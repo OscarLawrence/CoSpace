@@ -1,2 +1,5 @@
 version: 1
 manager: manager
+packages:
+  - cospace-mas
+  - genesis-guide
